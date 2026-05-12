@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyperliquid Felix 实时现货-合约 Carry 看板</title>
+  <title>Hyperliquid Felix 多 DEX 实时 Carry 看板</title>
   <style>
     :root {
       --bg: #0c0f14;
@@ -14,12 +14,10 @@
       --text: #edf2f7;
       --muted: #98a2b3;
       --line: rgba(255,255,255,0.08);
-      --line-strong: rgba(255,255,255,0.14);
       --good: #45d49a;
       --warn: #ffbe55;
       --bad: #ff7d7d;
       --accent: #87a8ff;
-      --accent-soft: rgba(135, 168, 255, 0.18);
       --shadow: 0 20px 50px -24px rgba(0,0,0,0.55);
       --radius-xl: 28px;
       --radius-lg: 20px;
@@ -36,17 +34,8 @@
         radial-gradient(circle at 100% 0%, rgba(69, 212, 154, 0.10), transparent 28%),
         linear-gradient(180deg, #0b0f15 0%, #0c1016 100%);
     }
-    .shell {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 28px;
-    }
-    .hero {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 20px;
-      margin-bottom: 20px;
-    }
+    .shell { max-width: 1480px; margin: 0 auto; padding: 28px; }
+    .hero { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; margin-bottom: 20px; }
     .hero-panel, .card {
       background: var(--panel);
       border: 1px solid var(--line);
@@ -54,284 +43,81 @@
       backdrop-filter: blur(18px);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), var(--shadow);
     }
-    .hero-panel {
-      padding: 28px;
-      position: relative;
-      overflow: hidden;
-      min-height: 240px;
-    }
+    .hero-panel { padding: 28px; position: relative; overflow: hidden; min-height: 250px; }
     .hero-panel::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(120deg, rgba(255,255,255,0.06), transparent 30%, transparent 70%, rgba(255,255,255,0.03));
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(120deg, rgba(255,255,255,0.06), transparent 32%, transparent 70%, rgba(255,255,255,0.03));
       pointer-events: none;
     }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-    .eyebrow .pulse {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--good);
-      box-shadow: 0 0 0 0 rgba(69,212,154,0.45);
-      animation: pulse 1.8s infinite;
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+    .eyebrow .pulse, .status-dot {
+      width: 10px; height: 10px; border-radius: 999px; background: var(--good);
+      box-shadow: 0 0 0 0 rgba(69,212,154,0.45); animation: pulse 1.8s infinite;
     }
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(69,212,154,0.55); }
       70% { box-shadow: 0 0 0 12px rgba(69,212,154,0); }
       100% { box-shadow: 0 0 0 0 rgba(69,212,154,0); }
     }
-    h1 {
-      margin: 0;
-      font-size: 48px;
-      line-height: 0.98;
-      letter-spacing: -0.05em;
-      max-width: 10ch;
-    }
-    .hero-copy {
-      margin-top: 18px;
-      color: var(--muted);
-      line-height: 1.72;
-      max-width: 68ch;
-      font-size: 15px;
-    }
+    h1 { margin: 0; font-size: 48px; line-height: 0.98; letter-spacing: -0.05em; max-width: 11ch; }
+    .hero-copy { margin-top: 18px; color: var(--muted); line-height: 1.72; max-width: 72ch; font-size: 15px; }
     .hero-copy strong { color: var(--text); font-weight: 600; }
-    .hero-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 22px;
+    .hero-tags, .dex-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .tag, .chip {
+      border-radius: 999px; padding: 8px 12px; background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08); color: var(--text); font-size: 13px;
     }
-    .tag {
-      border-radius: 999px;
-      padding: 8px 12px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.08);
-      color: var(--text);
-      font-size: 13px;
-    }
-    .hero-side {
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .side-block {
-      background: var(--panel-soft);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-    }
-    .side-label {
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-    .side-value {
-      font-size: 26px;
-      letter-spacing: -0.04em;
-      font-weight: 700;
-    }
-    .side-hint {
-      margin-top: 8px;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-    .layout {
-      display: grid;
-      grid-template-columns: 0.95fr 1.65fr;
-      gap: 20px;
-      align-items: start;
-    }
+    .chip { cursor: pointer; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
+    .chip:hover { transform: translateY(-1px); }
+    .chip.active { background: rgba(135,168,255,0.18); border-color: rgba(135,168,255,0.28); }
+    .hero-side { padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .side-block { background: var(--panel-soft); border: 1px solid rgba(255,255,255,0.06); border-radius: var(--radius-lg); padding: 16px; }
+    .side-label { font-size: 12px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .side-value { font-size: 26px; letter-spacing: -0.04em; font-weight: 700; }
+    .side-hint { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .layout { display: grid; grid-template-columns: 0.95fr 1.65fr; gap: 20px; align-items: start; }
     .card { padding: 22px; }
-    .section-title {
-      margin: 0 0 16px;
-      font-size: 18px;
-      letter-spacing: -0.02em;
-    }
-    .metric-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .metric {
-      background: var(--panel-soft);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 20px;
-      padding: 16px;
-      min-height: 120px;
-    }
-    .metric .label {
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 12px;
-    }
-    .metric .value {
-      font-size: 31px;
-      font-weight: 700;
-      letter-spacing: -0.04em;
-    }
-    .metric .hint {
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-    .status-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 18px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--good);
-      box-shadow: 0 0 0 0 rgba(69,212,154,0.45);
-      animation: pulse 1.8s infinite;
-    }
-    .status-note {
-      margin-top: 14px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.65;
-    }
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 220px 140px;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
+    .section-title { margin: 0 0 16px; font-size: 18px; letter-spacing: -0.02em; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .metric { background: var(--panel-soft); border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; padding: 16px; min-height: 120px; }
+    .metric .label { font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+    .metric .value { font-size: 31px; font-weight: 700; letter-spacing: -0.04em; }
+    .metric .hint { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .status-row { display: flex; align-items: center; gap: 10px; margin-top: 18px; color: var(--muted); font-size: 13px; }
+    .status-note { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .controls { display: grid; grid-template-columns: 1fr 200px 220px 140px; gap: 10px; margin-bottom: 16px; }
     input, select, button {
-      width: 100%;
-      border-radius: var(--radius-md);
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(9,12,18,0.72);
-      color: var(--text);
-      padding: 12px 14px;
-      font-size: 14px;
-      outline: none;
-      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      width: 100%; border-radius: var(--radius-md); border: 1px solid rgba(255,255,255,0.08); background: rgba(9,12,18,0.72); color: var(--text);
+      padding: 12px 14px; font-size: 14px; outline: none; transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
     }
-    input:focus, select:focus {
-      border-color: rgba(135,168,255,0.45);
-      background: rgba(14,18,26,0.96);
-    }
-    button {
-      cursor: pointer;
-      background: linear-gradient(180deg, rgba(135,168,255,0.18), rgba(135,168,255,0.10));
-      border-color: rgba(135,168,255,0.22);
-      font-weight: 600;
-    }
+    input:focus, select:focus { border-color: rgba(135,168,255,0.45); background: rgba(14,18,26,0.96); }
+    button { cursor: pointer; background: linear-gradient(180deg, rgba(135,168,255,0.18), rgba(135,168,255,0.10)); border-color: rgba(135,168,255,0.22); font-weight: 600; }
     button:hover { transform: translateY(-1px); }
     button:active { transform: scale(0.98); }
-    .table-shell {
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 22px;
-      overflow: hidden;
-      background: rgba(255,255,255,0.015);
-    }
+    .table-shell { border: 1px solid rgba(255,255,255,0.07); border-radius: 22px; overflow: hidden; background: rgba(255,255,255,0.015); }
     .table-wrap { overflow: auto; }
-    table {
-      width: 100%;
-      min-width: 1180px;
-      border-collapse: collapse;
-    }
-    th, td {
-      padding: 14px 14px;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      text-align: left;
-      vertical-align: middle;
-      font-size: 14px;
-    }
-    th {
-      position: sticky;
-      top: 0;
-      background: rgba(15, 18, 26, 0.98);
-      color: var(--muted);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      z-index: 1;
-    }
+    table { width: 100%; min-width: 1280px; border-collapse: collapse; }
+    th, td { padding: 14px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: left; vertical-align: middle; font-size: 14px; }
+    th { position: sticky; top: 0; background: rgba(15, 18, 26, 0.98); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; z-index: 1; }
     tr:hover td { background: rgba(255,255,255,0.025); }
-    .pair {
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .pair-sub {
-      margin-top: 6px;
-      color: var(--muted);
-      font-size: 12px;
-    }
+    .pair { font-weight: 700; letter-spacing: -0.02em; }
+    .pair-sub { margin-top: 6px; color: var(--muted); font-size: 12px; }
     .mono { font-variant-numeric: tabular-nums; }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
-      padding: 7px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      border: 1px solid transparent;
-      white-space: nowrap;
-    }
-    .good {
-      color: var(--good);
-      background: rgba(69,212,154,0.12);
-      border-color: rgba(69,212,154,0.20);
-    }
-    .warn {
-      color: var(--warn);
-      background: rgba(255,190,85,0.12);
-      border-color: rgba(255,190,85,0.20);
-    }
-    .bad {
-      color: var(--bad);
-      background: rgba(255,125,125,0.12);
-      border-color: rgba(255,125,125,0.20);
-    }
+    .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
+    .good { color: var(--good); background: rgba(69,212,154,0.12); border-color: rgba(69,212,154,0.20); }
+    .warn { color: var(--warn); background: rgba(255,190,85,0.12); border-color: rgba(255,190,85,0.20); }
+    .bad { color: var(--bad); background: rgba(255,125,125,0.12); border-color: rgba(255,125,125,0.20); }
     .value-good { color: var(--good); }
     .value-bad { color: var(--bad); }
-    .footer-note {
-      margin-top: 16px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.7;
-    }
+    .footer-note { margin-top: 16px; color: var(--muted); font-size: 13px; line-height: 1.7; }
     .error { color: var(--bad); }
-    .empty {
-      padding: 32px 18px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-    }
-    @media (max-width: 1100px) {
-      .hero, .layout { grid-template-columns: 1fr; }
-      h1 { font-size: 38px; max-width: none; }
-    }
+    .empty { padding: 32px 18px; text-align: center; color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) { .hero, .layout { grid-template-columns: 1fr; } h1 { font-size: 38px; max-width: none; } }
+    @media (max-width: 860px) { .controls { grid-template-columns: 1fr; } }
     @media (max-width: 780px) {
       .shell { padding: 16px; }
       .hero-panel, .card { border-radius: 22px; }
       .hero-panel, .card, .hero-side { padding: 18px; }
-      .controls { grid-template-columns: 1fr; }
       .metric-grid { grid-template-columns: 1fr; }
       h1 { font-size: 32px; }
       .hero-copy { font-size: 14px; }
@@ -342,27 +128,26 @@
   <div class="shell">
     <section class="hero">
       <div class="hero-panel">
-        <div class="eyebrow"><span class="pulse"></span>实时监控 · Felix 现货 / tradexyz HIP-3 合约</div>
-        <h1>现货对冲合约的 Carry 机会</h1>
+        <div class="eyebrow"><span class="pulse"></span>实时监控 · 多 HIP-3 合约 DEX 汇总</div>
+        <h1>Felix 现货，对比所有可配对合约</h1>
         <div class="hero-copy">
-          页面实时拉取 Hyperliquid API，追踪 Felix / Hyperliquid 现货与 tradexyz HIP-3 (`xyz`) 合约的同 ticker 配对。
-          这里最重要的是分清两列：<strong>8h funding</strong> 是单次结算费率，<strong>年化 funding</strong> 是把当前 8h funding 按 <strong>× 3 × 365</strong> 粗略换算后的 snapshot 年化，不代表未来稳定收益。
+          页面现在不再只看 tradexyz `xyz`，而是把 Hyperliquid 上所有公开的 HIP-3 perp dex 一起抓进来比较，包括 <strong>xyz</strong>、<strong>cash</strong>、<strong>flx</strong>、<strong>km</strong> 等。对同一个现货 ticker，你可以直接横向比较不同 dex 上的 funding、basis、成交额和 OI，挑更适合做 carry 的那条腿。
         </div>
         <div class="hero-tags">
           <span class="tag">默认口径：Long Spot / Short Perp</span>
-          <span class="tag">每 60 秒自动刷新</span>
-          <span class="tag">重点看 funding、basis、成交额、OI</span>
+          <span class="tag">Funding 年化 = 当前 8h funding × 3 × 365</span>
+          <span class="tag">同 ticker 跨 dex 横向比较</span>
         </div>
       </div>
       <div class="hero-panel hero-side">
         <div class="side-block">
-          <div class="side-label">页面文案已修正</div>
-          <div class="side-value">8h ≠ 年化</div>
-          <div class="side-hint">左侧 funding 是单个 8 小时费率，右侧才是粗略年化。之前容易误读的地方已经在标题和说明里写清楚了。</div>
+          <div class="side-label">新增能力</div>
+          <div class="side-value" id="dexCountHero">多 DEX 汇总</div>
+          <div class="side-hint">合约来源不止 xyz，也会一起纳入 cash、flx、km、vntl、hyna、abcd、para 等公开 perp dex，再和现货交叉匹配。</div>
         </div>
         <div class="side-block">
-          <div class="side-label">使用建议</div>
-          <div class="side-hint">优先关注 funding 为正、日成交额够大、basis 不离谱的配对。真实净收益还要扣掉 spot / perp 手续费、滑点、桥接和流动性成本。</div>
+          <div class="side-label">重点理解</div>
+          <div class="side-hint">左边是 <strong>8h funding</strong>，右边是粗略的 <strong>funding 年化</strong>。真正做套利时，别只看 funding，还要把 basis、成交量、OI 和 spot 流动性一起看。</div>
         </div>
       </div>
     </section>
@@ -372,13 +157,15 @@
         <h2 class="section-title">实时概览</h2>
         <div class="metric-grid" id="metrics"></div>
         <div class="status-row"><span class="status-dot"></span><span id="generatedAt">加载中...</span></div>
-        <div class="status-note" id="statusNote">数据源：Hyperliquid `spotMeta` + `metaAndAssetCtxs(dex=xyz)`。页面每 60 秒自动刷新，也可手动刷新。</div>
+        <div class="status-note" id="statusNote">数据源：Hyperliquid `spotMeta` + 全部 `perpDexs` 对应的 `metaAndAssetCtxs`。页面每 60 秒自动刷新，也可手动刷新。</div>
+        <div class="dex-chips" id="dexChips"></div>
       </div>
 
       <div class="card">
         <h2 class="section-title">筛选与排序</h2>
         <div class="controls">
-          <input id="search" placeholder="搜索 ticker，如 NVDA / TSLA" />
+          <input id="search" placeholder="搜索 ticker，如 NVDA / TSLA / COIN" />
+          <select id="dexFilter"><option value="all">全部 DEX</option></select>
           <select id="sort">
             <option value="annualizedFundingPct">按 funding 年化排序</option>
             <option value="dayVolume">按日成交额排序</option>
@@ -393,6 +180,7 @@
               <thead>
                 <tr>
                   <th>配对</th>
+                  <th>DEX</th>
                   <th>现货</th>
                   <th>合约</th>
                   <th>8h Funding (%)</th>
@@ -410,7 +198,7 @@
           </div>
         </div>
         <div class="footer-note">
-          注：这里的 <strong>Funding 年化 (%)</strong> = 当前 8h funding × 3 × 365，是为了给你快速比较不同配对的 carry 水平，不代表未来 1 年真能按当前 funding 连续兑现。若页面里看到数值偏低，先确认你看的不是左边的 8h funding 列。
+          现在的表格是“同一个现货 ticker，在多个 HIP-3 dex 上找对应 perp”的全集合。你可以先按 ticker 搜索，再用 DEX 过滤看同名资产在不同 dex 上哪个 funding 更高、哪个成交更厚、哪个 basis 更稳。
         </div>
       </div>
     </section>
@@ -425,14 +213,13 @@
       num: (v) => v == null || Number.isNaN(v) ? '-' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 }),
     };
 
-    let state = { rows: [] };
+    let state = { rows: [], dexes: [] };
 
     function qualityClass(annualized) {
       if (annualized >= 2) return 'good';
       if (annualized >= 0.5) return 'warn';
       return 'bad';
     }
-
     function qualityLabel(annualized) {
       if (annualized >= 2) return '高';
       if (annualized >= 0.5) return '中';
@@ -444,12 +231,14 @@
       const maxVolume = rows.length ? Math.max(...rows.map(r => r.dayVolume || 0)) : 0;
       const maxOi = rows.length ? Math.max(...rows.map(r => r.openInterest || 0)) : 0;
       const positiveCarry = rows.filter(r => (r.annualizedFundingPct || 0) > 0).length;
+      const uniqueSymbols = new Set(rows.map(r => r.symbol)).size;
       const metrics = [
-        { label: '可配对交易对数', value: rows.length, hint: '现货与 xyz perp 同 ticker 交集' },
-        { label: '正 funding 配对数', value: positiveCarry, hint: 'Long spot / Short perp 方向下更友好' },
+        { label: '可配对记录数', value: rows.length, hint: 'spot × perp 配对总记录' },
+        { label: '覆盖现货 ticker 数', value: uniqueSymbols, hint: '去重后的可配对 ticker' },
+        { label: '正 funding 配对数', value: positiveCarry, hint: 'Long spot / Short perp 更友好的记录数' },
         { label: '最高 funding 年化', value: fmt.pct(maxFunding), hint: '由当前 8h funding 粗略换算' },
-        { label: '最高 24h 成交额', value: fmt.usd(maxVolume), hint: 'xyz perp 名义成交额' },
-        { label: '最高 OI', value: fmt.num(maxOi), hint: 'xyz perp 当前 open interest' },
+        { label: '最高 24h 成交额', value: fmt.usd(maxVolume), hint: '跨 dex perp 名义成交额' },
+        { label: '最高 OI', value: fmt.num(maxOi), hint: '跨 dex perp 当前 open interest' },
       ];
       document.getElementById('metrics').innerHTML = metrics.map(m => `
         <div class="metric">
@@ -460,10 +249,18 @@
       `).join('');
     }
 
+    function renderDexFilters() {
+      const dexFilter = document.getElementById('dexFilter');
+      dexFilter.innerHTML = '<option value="all">全部 DEX</option>' + state.dexes.map(d => `<option value="${d}">${d}</option>`).join('');
+      document.getElementById('dexCountHero').textContent = `${state.dexes.length} 个 DEX`;
+      document.getElementById('dexChips').innerHTML = state.dexes.map(d => `<span class="chip">${d}</span>`).join('');
+    }
+
     function renderTable() {
       const q = document.getElementById('search').value.trim().toUpperCase();
+      const dex = document.getElementById('dexFilter').value;
       const sortKey = document.getElementById('sort').value;
-      let rows = state.rows.filter(r => !q || r.symbol.includes(q) || r.perpSymbol.includes(q));
+      let rows = state.rows.filter(r => (!q || r.symbol.includes(q) || r.perpSymbol.includes(q)) && (dex === 'all' || r.dex === dex));
       rows = rows.sort((a, b) => (b[sortKey] ?? -Infinity) - (a[sortKey] ?? -Infinity));
       const html = rows.map(r => {
         const basisClass = (r.basisPct || 0) >= 0 ? 'value-good' : 'value-bad';
@@ -473,6 +270,7 @@
               <div class="pair">${r.symbol}</div>
               <div class="pair-sub">Long spot / Short perp</div>
             </td>
+            <td><span class="pill warn">${r.dex}</span></td>
             <td class="mono">${r.spotSymbol}</td>
             <td class="mono">${r.perpSymbol}</td>
             <td class="mono">${fmt.pct(r.fundingPer8hPct, 4)}</td>
@@ -486,7 +284,7 @@
           </tr>
         `;
       }).join('');
-      document.getElementById('tbody').innerHTML = html || `<tr><td colspan="11" class="empty">没有匹配到结果，试试更短的 ticker 关键字。</td></tr>`;
+      document.getElementById('tbody').innerHTML = html || `<tr><td colspan="12" class="empty">没有匹配到结果，试试更短的 ticker 关键字，或者切回全部 DEX。</td></tr>`;
     }
 
     async function refreshData() {
@@ -495,15 +293,17 @@
       const statusNote = document.getElementById('statusNote');
       refreshBtn.disabled = true;
       refreshBtn.textContent = '刷新中...';
-      generatedAt.textContent = '正在拉取实时数据...';
+      generatedAt.textContent = '正在拉取多 DEX 实时数据...';
       try {
         const data = await window.loadLiveRows();
         state.rows = data.rows;
+        state.dexes = data.dexes;
         renderMetrics(state.rows);
+        renderDexFilters();
         renderTable();
         generatedAt.textContent = `最后刷新：${new Date(data.generatedAt).toLocaleString()}`;
         statusNote.classList.remove('error');
-        statusNote.textContent = '数据源：Hyperliquid `spotMeta` + `metaAndAssetCtxs(dex=xyz)`。页面每 60 秒自动刷新，也可手动刷新。';
+        statusNote.textContent = `数据源：Hyperliquid spotMeta + ${state.dexes.length} 个公开 perp dex。页面每 60 秒自动刷新，也可手动刷新。`;
       } catch (err) {
         console.error(err);
         generatedAt.textContent = '刷新失败';
@@ -516,6 +316,7 @@
     }
 
     document.getElementById('search').addEventListener('input', renderTable);
+    document.getElementById('dexFilter').addEventListener('change', renderTable);
     document.getElementById('sort').addEventListener('change', renderTable);
     document.getElementById('refreshBtn').addEventListener('click', refreshData);
 
