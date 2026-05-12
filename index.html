@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyperliquid Felix 多 DEX 实时 Carry 看板</title>
+  <title>Hyperliquid 股票类合约中性套利资费看板</title>
   <style>
     :root {
       --bg: #0c0f14;
@@ -129,24 +129,24 @@
     <section class="hero">
       <div class="hero-panel">
         <div class="eyebrow"><span class="pulse"></span>实时监控 · 多 HIP-3 合约 DEX 汇总</div>
-        <h1>Felix 现货，对比所有可配对合约</h1>
+        <h1>Hyperliquid 股票类合约中性套利资费看板</h1>
         <div class="hero-copy">
-          页面现在不再只看 tradexyz `xyz`，而是把 Hyperliquid 上所有公开的 HIP-3 perp dex 一起抓进来比较，包括 <strong>xyz</strong>、<strong>cash</strong>、<strong>flx</strong>、<strong>km</strong> 等。对同一个现货 ticker，你可以直接横向比较不同 dex 上的 funding、basis、成交额和 OI，挑更适合做 carry 的那条腿。
+          实时拉取 Hyperliquid 现货与多个 HIP-3 perp dex 的股票类 / ETF 类合约，核心用于比较 <strong>Long Spot + Short Perp</strong> 这类中性套利的 funding carry、basis、成交额与 OI。你可以直接按 ticker 搜索，并横向看不同 dex 上哪条腿更适合做对冲。
         </div>
         <div class="hero-tags">
           <span class="tag">默认口径：Long Spot / Short Perp</span>
           <span class="tag">Funding 年化 = 当前 8h funding × 3 × 365</span>
-          <span class="tag">同 ticker 跨 dex 横向比较</span>
+          <span class="tag">支持多 DEX 横向比较</span>
         </div>
       </div>
       <div class="hero-panel hero-side">
         <div class="side-block">
-          <div class="side-label">新增能力</div>
+          <div class="side-label">当前覆盖</div>
           <div class="side-value" id="dexCountHero">多 DEX 汇总</div>
-          <div class="side-hint">合约来源不止 xyz，也会一起纳入 cash、flx、km、vntl、hyna、abcd、para 等公开 perp dex，再和现货交叉匹配。</div>
+          <div class="side-hint">股票类、ETF 类以及部分宏观相关合约会一起纳入，再与现货 ticker 做交叉匹配。</div>
         </div>
         <div class="side-block">
-          <div class="side-label">重点理解</div>
+          <div class="side-label">阅读方式</div>
           <div class="side-hint">左边是 <strong>8h funding</strong>，右边是粗略的 <strong>funding 年化</strong>。真正做套利时，别只看 funding，还要把 basis、成交量、OI 和 spot 流动性一起看。</div>
         </div>
       </div>
@@ -199,6 +199,9 @@
         </div>
         <div class="footer-note">
           现在的表格是“同一个现货 ticker，在多个 HIP-3 dex 上找对应 perp”的全集合。你可以先按 ticker 搜索，再用 DEX 过滤看同名资产在不同 dex 上哪个 funding 更高、哪个成交更厚、哪个 basis 更稳。
+        </div>
+        <div class="footer-note">
+          本页近期更新：已从单一 `xyz` 扩展为多 DEX 汇总比较，纳入 `cash`、`flx`、`km`、`vntl`、`hyna`、`abcd`、`para` 等公开 perp dex，并明确区分 <strong>8h funding</strong> 与 <strong>funding 年化</strong> 两列，避免把单次 funding 误读为年化收益。
         </div>
       </div>
     </section>
