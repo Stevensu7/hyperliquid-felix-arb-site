@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Felix 实时 Carry Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f2430;
+      --text: #e8ecf3;
+      --muted: #98a2b3;
+      --line: rgba(255,255,255,0.08);
+      --good: #3ddc97;
+      --warn: #ffb648;
+      --bad: #ff6b6b;
+      --accent: #8fb3ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1a2040 0%, var(--bg) 40%);
+      color: var(--text);
+    }
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 28px; }
+    h1 { font-size: 40px; line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 10px; }
+    .sub { color: var(--muted); max-width: 980px; line-height: 1.6; margin-bottom: 28px; }
+    .grid { display: grid; grid-template-columns: 1.05fr 1.55fr; gap: 20px; align-items: start; }
+    .card {
+      background: rgba(23,26,33,0.88);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+      min-height: 120px;
+    }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .metric { background: var(--panel-2); border-radius: 18px; padding: 16px; border: 1px solid var(--line); }
+    .metric .label { font-size: 12px; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .metric .value { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+    .metric .hint { margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .section-title { font-size: 18px; margin: 0 0 14px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    input, select, button {
+      background: #11151d;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-width: 160px;
+    }
+    button { cursor: pointer; min-width: 120px; }
+    .table-wrap { overflow: auto; border-radius: 18px; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; min-width: 1080px; background: rgba(255,255,255,0.01); }
+    th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
+    th { position: sticky; top: 0; background: #141821; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; z-index: 1; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .pair { font-weight: 700; }
+    .muted { color: var(--muted); }
+    .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; border: 1px solid transparent; }
+    .good { color: var(--good); background: rgba(61,220,151,0.12); border-color: rgba(61,220,151,0.22); }
+    .warn { color: var(--warn); background: rgba(255,182,72,0.12); border-color: rgba(255,182,72,0.22); }
+    .bad { color: var(--bad); background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.22); }
+    .footer-note { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .status { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 13px; margin-top: 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--good); box-shadow: 0 0 14px rgba(61,220,151,0.6); }
+    .error { color: var(--bad); }
+    @media (max-width: 980px) {
+      .wrap { padding: 16px; }
+      .grid { grid-template-columns: 1fr; }
+      h1 { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Hyperliquid Felix 实时现货-合约套利看板</h1>
+    <div class="sub">
+      实时从 Hyperliquid API 拉取 Felix / Hyperliquid 现货与 tradexyz HIP-3 (`xyz`) 合约数据，展示每个可配对交易对的现货 symbol、合约 symbol、8h funding、funding 年化、perp mark / oracle、basis、成交额和 OI。默认策略口径是 <b>Long Spot + Short Perp</b>。
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">实时概览</h2>
+        <div class="metric-grid" id="metrics"></div>
+        <div class="status"><span class="dot"></span><span id="generatedAt">加载中...</span></div>
+        <div class="footer-note" id="statusNote">数据源：Hyperliquid `spotMeta` + `metaAndAssetCtxs(dex=xyz)`。页面每 60 秒自动刷新，也可手动刷新。</div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">筛选与排序</h2>
+        <div class="controls">
+          <input id="search" placeholder="搜索 ticker，如 NVDA / TSLA" />
+          <select id="sort">
+            <option value="annualizedFundingPct">按年化 funding 排序</option>
+            <option value="dayVolume">按日成交额排序</option>
+            <option value="openInterest">按 OI 排序</option>
+            <option value="basisPct">按 basis 排序</option>
+          </select>
+          <button id="refreshBtn">立即刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>配对</th>
+                <th>现货</th>
+                <th>合约</th>
+                <th>8h Funding</th>
+                <th>Funding 年化</th>
+                <th>Perp Mark</th>
+                <th>Oracle</th>
+                <th>Basis</th>
+                <th>日成交额</th>
+                <th>OI</th>
+                <th>杠杆</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="footer-note">
+          注：年化 funding = 当前 funding × 3 × 365，只是 snapshot，不代表未来稳定收益。真实净收益还要扣掉 spot/perp 手续费、滑点、转移成本、桥接成本、流动性偏差、oracle 风险、交易时段差异和下线风险。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./fetch.js"></script>
+  <script>
+    const fmt = {
+      pct: (v, d = 2) => v == null || Number.isNaN(v) ? '-' : `${Number(v).toFixed(d)}%`,
+      px: (v) => v == null || Number.isNaN(v) ? '-' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 }),
+      usd: (v) => v == null || Number.isNaN(v) ? '-' : '$' + Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 }),
+      num: (v) => v == null || Number.isNaN(v) ? '-' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 }),
+    };
+
+    let state = { rows: [] };
+
+    function qualityClass(annualized) {
+      if (annualized >= 2) return 'good';
+      if (annualized >= 0.5) return 'warn';
+      return 'bad';
+    }
+
+    function qualityLabel(annualized) {
+      if (annualized >= 2) return '高';
+      if (annualized >= 0.5) return '中';
+      return '低';
+    }
+
+    function renderMetrics(rows) {
+      const maxFunding = rows.length ? Math.max(...rows.map(r => r.annualizedFundingPct || 0)) : 0;
+      const maxVolume = rows.length ? Math.max(...rows.map(r => r.dayVolume || 0)) : 0;
+      const maxOi = rows.length ? Math.max(...rows.map(r => r.openInterest || 0)) : 0;
+      const positiveCarry = rows.filter(r => (r.annualizedFundingPct || 0) > 0).length;
+      const metrics = [
+        { label: '可配对交易对数', value: rows.length, hint: 'spot 与 xyz perp 同 ticker 交集' },
+        { label: '正 funding 配对数', value: positiveCarry, hint: 'Long spot / Short perp 方向更友好' },
+        { label: '最高 funding 年化', value: fmt.pct(maxFunding), hint: '按当前 8h funding 粗略换算' },
+        { label: '最高日成交额', value: fmt.usd(maxVolume), hint: 'xyz perp 24h 名义成交额' },
+        { label: '最高 OI', value: fmt.num(maxOi), hint: 'xyz perp 当前 open interest' },
+      ];
+      document.getElementById('metrics').innerHTML = metrics.map(m => `
+        <div class="metric">
+          <div class="label">${m.label}</div>
+          <div class="value">${m.value}</div>
+          <div class="hint">${m.hint}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderTable() {
+      const q = document.getElementById('search').value.trim().toUpperCase();
+      const sortKey = document.getElementById('sort').value;
+      let rows = state.rows.filter(r => !q || r.symbol.includes(q) || r.perpSymbol.includes(q));
+      rows = rows.sort((a, b) => (b[sortKey] ?? -Infinity) - (a[sortKey] ?? -Infinity));
+      document.getElementById('tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td>
+            <div class="pair">${r.symbol}</div>
+            <div class="muted">Long spot / Short perp</div>
+          </td>
+          <td>${r.spotSymbol}</td>
+          <td>${r.perpSymbol}</td>
+          <td>${fmt.pct(r.fundingPer8hPct, 4)}</td>
+          <td><span class="pill ${qualityClass(r.annualizedFundingPct)}">${fmt.pct(r.annualizedFundingPct)} · ${qualityLabel(r.annualizedFundingPct)}</span></td>
+          <td>${fmt.px(r.markPx)}</td>
+          <td>${fmt.px(r.oraclePx)}</td>
+          <td>${fmt.pct(r.basisPct, 3)}</td>
+          <td>${fmt.usd(r.dayVolume)}</td>
+          <td>${fmt.num(r.openInterest)}</td>
+          <td>${r.maxLeverage}x</td>
+        </tr>
+      `).join('');
+    }
+
+    async function refreshData() {
+      const refreshBtn = document.getElementById('refreshBtn');
+      const generatedAt = document.getElementById('generatedAt');
+      const statusNote = document.getElementById('statusNote');
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = '刷新中...';
+      generatedAt.textContent = '正在拉取实时数据...';
+      try {
+        const data = await window.loadLiveRows();
+        state.rows = data.rows;
+        renderMetrics(state.rows);
+        renderTable();
+        generatedAt.textContent = `最后刷新: ${new Date(data.generatedAt).toLocaleString()}`;
+        statusNote.classList.remove('error');
+        statusNote.textContent = '数据源：Hyperliquid `spotMeta` + `metaAndAssetCtxs(dex=xyz)`。页面每 60 秒自动刷新，也可手动刷新。';
+      } catch (err) {
+        console.error(err);
+        generatedAt.textContent = '刷新失败';
+        statusNote.classList.add('error');
+        statusNote.textContent = `加载实时数据失败: ${err.message}`;
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = '立即刷新';
+      }
+    }
+
+    document.getElementById('search').addEventListener('input', renderTable);
+    document.getElementById('sort').addEventListener('change', renderTable);
+    document.getElementById('refreshBtn').addEventListener('click', refreshData);
+
+    refreshData();
+    setInterval(refreshData, 60000);
+  </script>
+</body>
+</html>
